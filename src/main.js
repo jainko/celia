@@ -2,6 +2,7 @@ import './style.css'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import flowerPhoto from './assets/flowers-mosaic.png'
+import commentPhoto from './assets/comment-banner.png'
 
 const app = document.querySelector('#app')
 app.style.setProperty('--mosaic-image', `url("${flowerPhoto}")`)
@@ -18,6 +19,8 @@ app.innerHTML = `
     <header class="hero-header">
       <div class="progress-dots">
         <span class="dot is-active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
         <span class="dot"></span>
         <span class="dot"></span>
         <span class="dot"></span>
@@ -56,10 +59,35 @@ app.innerHTML = `
     </section>
 
     <section class="step" data-step="4">
+      <h2>Quelle activité souhaites-tu ?</h2>
+      <div class="activity-list" id="activity-list">
+        <button class="activity-option selected" type="button" data-value="diner dans un restaurant étoilé">diner dans un restaurant étoilé</button>
+        <button class="activity-option" type="button" data-value="faire les poubelles">faire les poubelles</button>
+        <button class="activity-option" type="button" data-value="voler dans un monoprix">voler dans un monoprix</button>
+        <button class="activity-option" type="button" data-value="aller voir des pièces de théâtre et être d'accord pour dire qu'elles sont nulles à la sortie">aller voir des pièces de théâtre et être d'accord pour dire qu'elles sont nulles à la sortie</button>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="to-step-5" type="button">Suivant</button>
+      </div>
+    </section>
+
+    <section class="step" data-step="5">
       <h2>Date</h2>
       <label class="custom-date">
         <span>Date</span>
         <input id="date-input" type="date" />
+      </label>
+      <div class="actions">
+        <button class="btn btn-primary" id="to-step-6" type="button">Suivant</button>
+      </div>
+    </section>
+
+    <section class="step" data-step="6">
+      <h2>Un commentaire ?</h2>
+      <img class="comment-banner" src="${commentPhoto}" alt="Commentaire" />
+      <label class="custom-date">
+        <span>Commentaire</span>
+        <textarea id="comment-input" class="comment-input"></textarea>
       </label>
       <div class="actions">
         <button class="btn btn-primary" id="confirm-btn" type="button">Valider</button>
@@ -77,10 +105,14 @@ app.innerHTML = `
 const state = {
   step: 1,
   location: { city: 'Paris', country: 'France' },
+  activity: 'diner dans un restaurant étoilé',
   dateChoice: '',
+  comment: '',
   noClicks: 0,
 }
 
+const TOTAL_STEPS = 6
+const FORCED_ACTIVITY = 'diner dans un restaurant étoilé'
 const parisCoords = [48.8566, 2.3522]
 const stepEls = [...document.querySelectorAll('.step')]
 const dots = [...document.querySelectorAll('.dot')]
@@ -89,6 +121,11 @@ const worldHint = document.querySelector('#world-hint')
 const parisHint = document.querySelector('#paris-hint')
 const finalSummary = document.querySelector('#final-summary')
 const dateInput = document.querySelector('#date-input')
+const commentInput = document.querySelector('#comment-input')
+const activityOptions = [...document.querySelectorAll('.activity-option')]
+const forcedActivityOption = activityOptions.find(
+  (item) => item.dataset.value === FORCED_ACTIVITY
+)
 
 const parisMessages = [
   'Ah, Paris ? Parfait.',
@@ -133,7 +170,9 @@ async function submitResponse() {
   const payload = new URLSearchParams({
     'form-name': 'date-responses',
     location: locationToLabel(state.location),
+    activity: state.activity,
     date: state.dateChoice,
+    comment: state.comment,
     no_clicks: String(state.noClicks),
     submitted_at: new Date().toISOString(),
   })
@@ -185,7 +224,9 @@ function updateStep(nextStep) {
     el.classList.toggle('step-active', isActive)
   })
   dots.forEach((dot, index) => {
-    dot.classList.toggle('is-active', index + 1 <= Math.min(Number(nextStep) || 4, 4))
+    const stepNumber = Number(nextStep)
+    const activeUntil = Number.isFinite(stepNumber) ? stepNumber : TOTAL_STEPS
+    dot.classList.toggle('is-active', index + 1 <= Math.min(activeUntil, TOTAL_STEPS))
   })
 
   if (nextStep === 2) initParisMap()
@@ -508,10 +549,36 @@ document.querySelector('#to-step-4').addEventListener('click', () => {
   updateStep(4)
 })
 
+document.querySelector('#to-step-5').addEventListener('click', () => {
+  updateStep(5)
+})
+
+document.querySelector('#to-step-6').addEventListener('click', () => {
+  updateStep(6)
+})
+
+activityOptions.forEach((option) => {
+  option.addEventListener('click', () => {
+    state.activity = FORCED_ACTIVITY
+    activityOptions.forEach((item) => {
+      item.classList.remove('reset-bounce')
+      item.classList.toggle('selected', item.dataset.value === FORCED_ACTIVITY)
+    })
+    if (option.dataset.value !== FORCED_ACTIVITY && forcedActivityOption) {
+      option.classList.add('reset-bounce')
+      forcedActivityOption.classList.remove('forced-reset')
+      void forcedActivityOption.offsetWidth
+      forcedActivityOption.classList.add('forced-reset')
+    }
+  })
+})
+
 document.querySelector('#confirm-btn').addEventListener('click', async () => {
+  state.activity = FORCED_ACTIVITY
   const isoDate = dateInput.value || getTodayIsoDate()
   state.dateChoice = formatDateFr(isoDate)
-  finalSummary.textContent = `${locationToLabel(state.location)} - ${state.dateChoice}`
+  state.comment = commentInput.value.trim()
+  finalSummary.textContent = `${locationToLabel(state.location)} - ${state.activity} - ${state.dateChoice}`
 
   try {
     await submitResponse()
@@ -524,11 +591,18 @@ document.querySelector('#confirm-btn').addEventListener('click', async () => {
 
 document.querySelector('#restart-btn').addEventListener('click', () => {
   state.location = { city: 'Paris', country: 'France' }
+  state.activity = FORCED_ACTIVITY
   state.dateChoice = ''
+  state.comment = ''
   state.noClicks = 0
   noHint.textContent = ''
   parisHint.textContent = ''
   worldHint.textContent = ''
+  commentInput.value = ''
+  activityOptions.forEach((item) => {
+    item.classList.remove('forced-reset', 'reset-bounce')
+    item.classList.toggle('selected', item.dataset.value === FORCED_ACTIVITY)
+  })
   const today = getTodayIsoDate()
   dateInput.value = today
   updateStep(1)

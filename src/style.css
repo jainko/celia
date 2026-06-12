@@ -286,6 +286,43 @@ h2 {
   justify-content: flex-end;
 }
 
+.activity-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.activity-option {
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(92, 130, 206, 0.32);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #334a7d;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.activity-option:hover {
+  transform: translateY(-1px);
+}
+
+.activity-option.selected {
+  border-color: rgba(58, 95, 189, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(58, 95, 189, 0.74);
+  background: #edf3ff;
+}
+
+.activity-option.forced-reset {
+  animation: forced-reset 380ms cubic-bezier(0.2, 0.82, 0.2, 1);
+}
+
+.activity-option.reset-bounce {
+  animation: reset-bounce 280ms ease-out;
+}
+
 .date-grid {
   margin-top: 16px;
   display: grid;
@@ -349,6 +386,62 @@ h2 {
 .custom-date input:focus {
   border-color: #4f7de8;
   box-shadow: 0 0 0 3px rgba(79, 125, 232, 0.18);
+}
+
+.comment-banner {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(91, 127, 200, 0.22);
+}
+
+.comment-input {
+  width: 100%;
+  min-height: 116px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid rgba(91, 127, 200, 0.4);
+  padding: 12px;
+  font-size: 15px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.comment-input:focus {
+  border-color: #4f7de8;
+  box-shadow: 0 0 0 3px rgba(79, 125, 232, 0.18);
+}
+
+@keyframes forced-reset {
+  0% {
+    transform: scale(0.99);
+    box-shadow: 0 0 0 0 rgba(79, 125, 232, 0.45);
+  }
+  45% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 7px rgba(79, 125, 232, 0.1);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: inset 0 0 0 1px rgba(58, 95, 189, 0.74);
+  }
+}
+
+@keyframes reset-bounce {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-4px);
+  }
+  65% {
+    transform: translateX(3px);
+  }
+  100% {
+    transform: translateX(0);
+  }
 }
 
 .final-step {
